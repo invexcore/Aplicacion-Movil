@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>INVEXCORE - Dashboard</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    .hidden { display: none; }
+    .alert-card {
+      background: #fff;
+      padding: 15px;
+      margin: 10px 0;
+      border-radius: 8px;
+      box-shadow: 0 0 5px #ccc;
+    }
+    form input {
+      width: 100%;
+      padding: 5px;
+      margin-bottom: 10px;
+    }
+    form button {
+      padding: 6px 12px;
+      background-color: #007d92;
+      color: white;
+      border: none;
+      border-radius: 4px;
+    }
+    ul { padding-left: 20px; }
+    #titulo-categoria {
+      font-size: 20px;
+      font-weight: bold;
+      color: #007d92;
+      margin: 10px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="main-container">
+    <div id="saludo-inicial" style="font-weight: bold; font-size: 18px; color: #007d92;">BIENVENIDO</div>
+    <div id="mensaje-dia" style="margin-bottom: 14px; font-size: 15px; color: #555;">¿Qué estás buscando?</div>
+    <div id="banner-bienvenida" class="banner">
+      <h1>¡Bienvenido a INVEXCORE!</h1>
+      <p>Optimiza tu inventario, maximiza tu éxito</p>
+    </div>
+
+    <div class="header">
+      <input type="text" id="busqueda" placeholder="Buscar producto...">
+      <button onclick="buscarProducto()">Buscar</button>
+    </div>
+
+    <div class="categories" id="seccion-home-categorias">
+      <div class="item" onclick="mostrarDatosCategoria('productos')"><i class="fas fa-box"></i><p>Productos</p></div>
+      <div class="item" onclick="mostrarDatosCategoria('proveedores')"><i class="fas fa-truck"></i><p>Proveedores</p></div>
+      <div class="item" onclick="mostrarDatosCategoria('alertas')"><i class="fas fa-bell"></i><p>Notificaciones</p></div>
+      <div class="item" onclick="mostrarDatosCategoria('agenda')"><i class="fas fa-calendar-check"></i><p>Agenda</p></div>
+      <div class="item" onclick="mostrarDatosCategoria('ventas')"><i class="fas fa-dollar-sign"></i><p>Ventas</p></div>
+      <div class="item" onclick="mostrarDatosCategoria('categorias')"><i class="fas fa-layer-group"></i><p>Categoría</p></div>
+    </div>
+
+    <canvas id="graficaVentas" style="max-width:100%; margin-bottom: 20px;"></canvas>
+
+    <h2 id="titulo-categoria" class="hidden"></h2>
+    <div class="section hidden" id="contenido-categorias"></div>
+  </div>
+
+  <div class="footer">
+    <div class="footer-icon" onclick="mostrarInicio()"><i class="fas fa-home"></i></div>
+    <div class="footer-icon" onclick="mostrarGraficas()"><i class="fas fa-chart-line"></i></div>
+    <div class="footer-icon" onclick="mostrarConfiguracion()"><i class="fas fa-cogs"></i></div>
+    <div class="footer-icon" onclick="window.location.href='../LOGIN/login.html'"><i class="fas fa-user"></i></div>
+  </div>
+
+  <script>
+    let productosInventario = [];
+    let grafica = null;
+    let intervaloGrafica = null;
+
+    function ocultarTodasLasSecciones() {
+      document.getElementById('graficaVentas').classList.add('hidden');
+      document.getElementById('graficaVentas').style.display = 'none'; // 👈 importante
+
+      document.getElementById('contenido-categorias').classList.add('hidden');
+      document.getElementById('seccion-home-categorias').classList.add('hidden');
+      document.getElementById('saludo-inicial').classList.add('hidden');
+      document.getElementById('mensaje-dia').classList.add('hidden');
+      document.getElementById('banner-bienvenida').classList.add('hidden');
+      document.getElementById('titulo-categoria').classList.add('hidden');
+
+      if (intervaloGrafica) {
+        clearInterval(intervaloGrafica);
+        intervaloGrafica = null;
+      }
+    }
+
+    function mostrarInicio() {
+      ocultarTodasLasSecciones();
+      document.getElementById('seccion-home-categorias').classList.remove('hidden');
+      document.getElementById('saludo-inicial').classList.remove('hidden');
+      document.getElementById('mensaje-dia').classList.remove('hidden');
+      document.getElementById('banner-bienvenida').classList.remove('hidden');
+      document.getElementById('graficaVentas').classList.remove('hidden');
+      document.getElementById('graficaVentas').style.display = 'block'; // 👈 importante
+
+      const ctx = document.getElementById('graficaVentas').getContext('2d');
+      const etiquetas = ['8 AM', '9 AM', '10 AM', '11 AM', '12 PM', '1 PM', '2 PM'];
+
+      if (!grafica) {
+        grafica = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: etiquetas,
+            datasets: [
+              {
+                label: 'Ventas',
+                data: etiquetas.map(() => Math.floor(Math.random() * 50)),
+                backgroundColor: 'rgba(11, 195, 215, 0.7)',
+                borderRadius: 5
+              },
+              {
+                label: 'Stock disponible',
+                data: etiquetas.map(() => Math.floor(Math.random() * 100)),
+                backgroundColor: 'rgba(0, 125, 146, 0.5)',
+                borderRadius: 5
+              }
+            ]
+          },
+          options: { responsive: true, scales: { y: { beginAtZero: true } } }
+        });
+      }
+
+      intervaloGrafica = setInterval(() => {
+        grafica.data.datasets[0].data = etiquetas.map(() => Math.floor(Math.random() * 50));
+        grafica.data.datasets[1].data = etiquetas.map(() => Math.floor(Math.random() * 100));
+        grafica.update();
+      }, 5000);
+    }
+
+   function mostrarDatosCategoria(categoria) {
+  ocultarTodasLasSecciones();
+  const contenedor = document.getElementById('contenido-categorias');
+  contenedor.classList.remove('hidden');
+
+  const titulo = document.getElementById('titulo-categoria');
+  titulo.textContent = `Sección: ${categoria.charAt(0).toUpperCase() + categoria.slice(1)}`;
+  titulo.classList.remove('hidden');
+
+  if (categoria === 'productos') {
+    contenedor.innerHTML = `
+      <style>
+        .btn-grande-solido {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          padding: 24px;
+          width: 100%;
+          font-size: 20px;
+          font-weight: bold;
+          color: #ffffff;
+          background-color: #007d92;
+          border: none;
+          border-radius: 20px;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+          cursor: pointer;
+          transition: transform 0.2s ease, box-shadow 0.3s ease;
+          margin: 18px 0;
+          text-align: center;
+        }
+
+        .btn-grande-solido:hover {
+          background-color: #00687a;
+          transform: translateY(-3px);
+          box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+        }
+
+        .btn-grande-solido i {
+          font-size: 24px;
+        }
+      </style>
+
+      <div class="alert-card" style="padding: 0; background: none; box-shadow: none;">
+        <button class="btn-grande-solido" onclick="iniciarEscaneo()">
+          <i class="fas fa-barcode"></i> Escanear código de barras
+        </button>
+
+        <form id="form-producto" class="hidden" onsubmit="guardarProducto(event)" style="padding: 0 15px;">
+          <label>ID del producto (código escaneado):</label><br>
+          <input type="text" id="idProducto" readonly><br>
+          <label>Nombre del producto:</label><br>
+          <input type="text" id="nombreProducto" required><br>
+          <label>Precio:</label><br>
+          <input type="number" id="precioProducto" required><br>
+          <label>Cantidad:</label><br>
+          <input type="number" id="cantidadProducto" required><br><br>
+          <button type="submit" class="btn-grande-solido">
+            <i class="fas fa-save"></i> Guardar producto
+          </button>
+        </form>
+
+        <div id="scanner" style="width: 100%; max-width: 350px; margin: 10px auto;"></div>
+
+        <button class="btn-grande-solido" onclick="alert('Mostrar inventario')">
+          <i class="fas fa-box-open"></i> Ver inventario
+        </button>
+      </div>
+    `;
+  } else if (categoria === 'proveedores') {
+    contenedor.innerHTML = `
+      <div class="alert-card">
+        <h3><i class="fas fa-truck"></i> Proveedores Registrados</h3>
+        <ul>
+          <li>
+            <b>Distribuciones Norteñas</b> – Tel: 555-123-4567
+            <button onclick="alert('Llamando a Distribuciones Norteñas...')" style="margin-left: 10px;">
+              <i class="fas fa-phone"></i> Contactar
+            </button>
+          </li>
+          <li>
+            <b>Comercializadora Frutiver</b> – Tel: 555-987-6543
+            <button onclick="alert('Enviando correo a Frutiver...')" style="margin-left: 10px;">
+              <i class="fas fa-envelope"></i> Contactar
+            </button>
+          </li>
+          <li>
+            <b>Lácteos del Sur</b> – Tel: 555-555-0001
+            <button onclick="alert('Contactando a Lácteos del Sur...')" style="margin-left: 10px;">
+              <i class="fas fa-phone"></i> Contactar
+            </button>
+          </li>
+        </ul>
+      </div>
+    `;
+  } else if (categoria === 'agenda') {
+    contenedor.innerHTML = `
+      <div class="alert-card">
+        <h3><i class="fas fa-calendar-check"></i> Agenda Semanal</h3>
+        <ul>
+          <li><b>Lunes:</b> Revisión de stock general</li>
+          <li><b>Miércoles:</b> Reunión con proveedores 10:00 AM 
+            <button onclick="alert('Evento agregado a tu calendario')" style="margin-left: 10px;">
+              <i class="fas fa-calendar-plus"></i> Agendar
+            </button>
+          </li>
+          <li><b>Viernes:</b> Corte de caja y cierre de semana</li>
+        </ul>
+      </div>
+    `;
+  } else if (categoria === 'ventas') {
+    contenedor.innerHTML = `
+      <div class="alert-card">
+        <h3><i class="fas fa-dollar-sign"></i> Resumen de Ventas</h3>
+        <p>Ingresos del mes: <b>$42,300 MXN</b></p>
+        <p>Productos más vendidos:</p>
+        <ul>
+          <li>Leche Entera (240 unidades)</li>
+          <li>Pan Integral (180 unidades)</li>
+          <li>Yogurt Natural (150 unidades)</li>
+        </ul>
+        <button onclick="alert('Abriendo reporte mensual...')">
+          <i class="fas fa-file-alt"></i> Ver reporte detallado
+        </button>
+      </div>
+    `;
+  } else if (categoria === 'categorias') {
+    contenedor.innerHTML = `
+      <div class="alert-card">
+        <h3><i class="fas fa-layer-group"></i> Categorías de Productos</h3>
+        <ul>
+          <li>Lácteos <button onclick="alert('Mostrando productos de Lácteos')"><i class="fas fa-eye"></i> Ver</button></li>
+          <li>Frutas y Verduras <button onclick="alert('Mostrando Frutas y Verduras')"><i class="fas fa-eye"></i> Ver</button></li>
+          <li>Panadería <button onclick="alert('Mostrando Panadería')"><i class="fas fa-eye"></i> Ver</button></li>
+          <li>Bebidas <button onclick="alert('Mostrando Bebidas')"><i class="fas fa-eye"></i> Ver</button></li>
+          <li>Higiene y limpieza <button onclick="alert('Mostrando Higiene y limpieza')"><i class="fas fa-eye"></i> Ver</button></li>
+        </ul>
+      </div>
+    `;
+ } else if (categoria === 'alertas' || categoria === 'notificaciones') {
+  contenedor.innerHTML = `
+   <style>
+  .notificacion {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background-color: #ffffff;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+    font-size: 14px;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    position: relative;
+  }
+  .notificacion i {
+    font-size: 20px;
+    color: #007d92;
+    margin-top: 2px;
+  }
+  .notificacion strong {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+  .leido {
+    opacity: 0.5;
+  }
+</style>
+
+<div class="alert-card" style="box-shadow: none;">
+  <h3><i class="fas fa-bell"></i> Notificaciones</h3>
+</div>
+
+<div class="notificacion" ontouchstart="iniciarToque(event)" ontouchmove="moverToque(event)" ontouchend="terminarToque(event, this)">
+  <i class="fas fa-box"></i>
+  <div><strong>Producto agotado</strong> El stock del producto <em>Leche Entera</em> está en 0 unidades.</div>
+</div>
+
+<div class="notificacion" ontouchstart="iniciarToque(event)" ontouchmove="moverToque(event)" ontouchend="terminarToque(event, this)">
+  <i class="fas fa-truck"></i>
+  <div><strong>Proveedor retrasado</strong> El proveedor <em>Lácteos del Valle</em> reportó retraso.</div>
+</div>
+
+<div class="notificacion" ontouchstart="iniciarToque(event)" ontouchmove="moverToque(event)" ontouchend="terminarToque(event, this)">
+  <i class="fas fa-exclamation-triangle"></i>
+  <div><strong>Stock crítico</strong> El producto <em>Huevos</em> tiene menos de 5 unidades.</div>
+</div>
+
+  `;
+}
+
+    }
+    let xInicio = null;
+
+function iniciarToque(e) {
+  xInicio = e.touches[0].clientX;
+}
+
+function moverToque(e) {
+  if (!xInicio) return;
+  const xActual = e.touches[0].clientX;
+  const deltaX = xActual - xInicio;
+  e.target.style.transform = translateX($deltaXpx);
+}
+
+function terminarToque(e, el) {
+  if (!xInicio) return;
+  const xFin = e.changedTouches[0].clientX;
+  const diferencia = xFin - xInicio;
+
+  if (diferencia > 100) {
+  el.classList.add('leido');
+  el.style.transform = 'translateX(100%)';
+  mostrarToast("✅ Marcado como leído");
+} else if (diferencia < -100) {
+  el.style.transform = 'translateX(-100%)';
+  setTimeout(() => el.remove(), 300);
+  mostrarToast("🗑 Notificación eliminada");
+}
+
+
+  xInicio = null;
+}
+function mostrarToast(mensaje) {
+  const toast = document.getElementById('toast');
+  toast.innerText = mensaje;
+  toast.style.opacity = '1';
+  toast.style.transform = 'translateX(-50%) translateY(0)';
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateX(-50%) translateY(20px)';
+  }, 2000);
+
+    }
+
+    function iniciarEscaneo() {
+      document.getElementById('scanner').innerHTML = '';
+      document.getElementById('form-producto').classList.add('hidden');
+
+      const html5QrCode = new Html5Qrcode("scanner");
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: 200 },
+        (decodedText) => {
+          html5QrCode.stop();
+          document.getElementById('scanner').innerHTML = `<p><b>Código escaneado:</b> ${decodedText}</p>`;
+          document.getElementById('idProducto').value = decodedText;
+          document.getElementById('form-producto').classList.remove('hidden');
+        },
+        (error) => {}
+      );
+    }
+
+    function guardarProducto(event) {
+      event.preventDefault();
+      const id = document.getElementById('idProducto').value;
+      const nombre = document.getElementById('nombreProducto').value;
+      const precio = document.getElementById('precioProducto').value;
+      const cantidad = document.getElementById('cantidadProducto').value;
+
+      productosInventario.push({ id, nombre, precio, cantidad });
+      actualizarInventario();
+      document.getElementById('form-producto').reset();
+      alert("Producto guardado en inventario.");
+    }
+
+    function actualizarInventario() {
+      const lista = document.getElementById('listaInventario');
+      lista.innerHTML = '';
+      productosInventario.forEach((producto) => {
+        lista.innerHTML += `<li><b>ID:</b> ${producto.id} | ${producto.nombre} - $${producto.precio} (${producto.cantidad} unidades)</li>`;
+      });
+    }
+
+    // Mostrar inicio al cargar
+    window.onload = mostrarInicio;
+  </script>
+  <div id="toast" style="
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background-color: #007d92;
+  color: white;
+  padding: 12px 24px;
+  border-radius: 20px;
+  font-size: 15px;
+  font-weight: bold;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease, transform 0.4s ease;
+  z-index: 999;
+"></div>
+</body>
+</html>
